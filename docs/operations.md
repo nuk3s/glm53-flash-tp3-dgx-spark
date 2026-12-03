@@ -37,7 +37,7 @@ The unit runs as `GLM_USER`. That user needs the docker group and a key-based ss
 
 ## The image
 
-`image/` is the build context of the production image: the kit's published image (`tf.patches=789e8f3bdfa2`)
+`image/` is the build context of the image this configuration ran: the kit's published image (`tf.patches=789e8f3bdfa2`)
 plus one patch, `0131-glm-stream-tool-calls` (tool-call arguments stream while they decode; the same code as kit
 PR #244, numbered 0132 there), plus `MALLOC_ARENA_MAX=2` (kit issue #154). It copies two changed engine files only,
 checks the base files and the new files by sha256, and builds with no network. On every node:
@@ -53,7 +53,7 @@ bash image/es/build.sh    # tag tensorfold-glm53:v0.6.0-789e8f3bdfa2-p0131m2-es-
 fragments device memory under traffic. On GB10 that memory shows only as falling host `MemAvailable`, so the memory
 guard kills a rank after hours of traffic. The layer copies no files and changes no kernel.
 
-## Start, stop and restart
+## Start, stop, and restart
 
 Use `systemctl` only. A start by hand with `./start-tp3.sh` does not run the configuration of the unit
 (`docs/tp3-bring-up.md`, "TP=3 under systemd").
@@ -108,7 +108,7 @@ and it has the same command line.
 NCCL. It runs on the head from a transient systemd timer, one poll a minute. It reads the head and the two workers
 over ssh only. Four triggers start the return: a RoCE error line from the engine's error set in any rank's log; a
 stalled step (`/health` `iteration_s` over 120 s for 60 s, or 180 s once); an unplanned restart of `glm53-serve`
-(a new InvocationID, `NRestarts`, an automatic restart, the failed state or a watchdog restart); the broken latch.
+(a new InvocationID, `NRestarts`, an automatic restart, the failed state, or a watchdog restart); the broken latch.
 The return copies the staged NCCL `local.sh` back (sha256-checked), restarts once, waits for a new engine and sends
 a message. A clean pass keeps RoCE and sends one message.
 

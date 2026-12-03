@@ -1,8 +1,8 @@
 # TP=3 bring-up
 
 This page lists what a three-node GB10 cluster needs in addition to the kit's "3 Sparks" section. Each item cost
-this cluster at least one failed start. The nodes are spark1 (rank 0, the head), spark2 (rank 1) and spark3
-(rank 2). All addresses on this page are documentation addresses: replace them with your own.
+this cluster at least one failed start. The nodes are spark1 (rank 0, the head), spark2 (rank 1), and spark3
+(rank 2). All addresses on this page are documentation addresses: replace them with the addresses of the real network.
 
 ## Cabling and addresses
 
@@ -71,7 +71,7 @@ NVIDIA's CX7 firmware manager on DGX OS (`/opt/nvidia/spark-mlnx-firmware-manage
 acts, and it skips a card with no cable. A node that got an OS update while its CX7 had no cable keeps the older
 firmware, and the update reports no error. On this cluster spark3 stayed on 28.45.4028 while the other two moved
 to 28.50.1002. Its card sent at 12.8 Gb/s and received at 104 Gb/s. After the update (`install`, then a reboot,
-then `verify`) it sent at 104 Gb/s. Measure each cable in both directions with `ib_write_bw` after you connect it.
+then `verify`) it sent at 104 Gb/s. Measure each cable in both directions with `ib_write_bw` after connecting it.
 
 ## HCA pinning when two of the three nodes run
 
@@ -104,7 +104,7 @@ The pool size changes from start to start. Across eleven starts it was 7,649,280
 
 The kit's `FOREGROUND=1 ./start.sh` is the mode for a systemd unit. `./start.sh` reads `TP` from the environment or
 from `scripts/local.sh`, and its default is 2. A unit that runs `./start.sh` with `WORKER2` set and no `TP=3`
-serves two nodes, and it does not warn. `ops/local.sh` sets `TP=3`, `COMM` and `SOCKET_IFNAME` for this reason.
+serves two nodes, and it does not warn. `ops/local.sh` sets `TP=3`, `COMM`, and `SOCKET_IFNAME` for this reason.
 
 `./start-tp3.sh` exports `TP=3` and `COMM=${COMM:-nccl}`. The kit gives the environment priority over
 `scripts/local.sh`, so a start with `./start-tp3.sh` uses NCCL even when `scripts/local.sh` sets `COMM=roce`. Thus

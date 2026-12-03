@@ -16,7 +16,9 @@ _hc=${GLM_HOSTS_CONF:-$HERE/hosts.conf}
 [ ! -r "$_hc" ] || bash -n "$_hc" 2>/dev/null || { echo "nccl3_world_run: syntax error in $_hc" >&2; exit 1; }
 # shellcheck source=/dev/null
 [ -r "$_hc" ] && . "$_hc"
-IMG=${NCCL3_IMAGE:-tensorfold-glm53:v0.6.0-789e8f3bdfa2-p0131m2-20261103}
+# STAGE 5 (all_gather) fails beside the live engine: ibv_modify_qp INIT to RTR times out on rocep1s0f0 with the
+# union HCA list and GID index 3 below (2026-11-21, the same with and without spark2's ufw). STAGE 4 is the gate.
+IMG=${NCCL3_IMAGE:-tensorfold-glm53:v0.6.0-789e8f3bdfa2-p0131m2-es-20261108}   # the GLM TP=3 image; the 20261103 tag is gone
 MASTER=${GLM_HEAD_LAN:-192.0.2.53}
 PORT=${NCCL3_PORT:-29599}
 SOCK=${GLM_SOCKET_IFNAME:-enP7s7}

@@ -87,6 +87,13 @@ export TF_GLM_EXL3_DEC_ORDER=1
 #        therefore NOT comparable to the 95.8 % measured before this change. Pool size is the clean measurement.
 #    Rollback: drop this line, copy the file to spark1 and restart glm53-serve.
 export TF_GLM_KV_SHARD=1
+# 6b. Loop guard (kit patch 0091, issues #89 and #94; kit default 0). A think block that repeats itself (an exact
+#    cycle of up to 16 tokens held for 256 tokens, or one token that takes half of the last 256) is closed, and the
+#    model answers from there. It does not catch a loop that changes its words. Each close counts in
+#    tensorfold.loop_guard, a top-level block of the reply, not in usage (probe 2026-11-14). Adopted 2026-11-13:
+#    in the 5 days before, 23 requests spent the whole 16,000-token output on thinking. SPILL_TURNS stays the
+#    kit's 4. Rollback: drop this line, copy the file to spark1 and restart glm53-serve.
+export TF_GLM_LOOP_GUARD=1
 # 7. TP=3 TRIAL (window 2026-11-04). The ring is cabled and addressed; ./start-tp3.sh sets TP=3 and COMM=nccl.
 #    The TP-N engine is kit patches 0066-0068, already in the p0131m2 image, so no rebuild is needed.
 #    Rank 2 reads its own NVMe copy (165.83 GiB, every file sha256-checked).

@@ -1,7 +1,7 @@
 # Measured results
 
 All figures come from this cluster: three GB10 nodes at TP=3, `PARALLEL=8`, a 1,048,576-token window, FP8 KV,
-KV sharding on, an 800 GiB spill tier, the kit at `bf5f945` and the image in `image/`. The `image/es/` layer went
+KV sharding on, an 800 GiB spill tier, the kit at `bf5f945`, and the image in `image/`. The `image/es/` layer went
 live on 2026-11-08; the tables measured before that date ran without it. Before each benchmark the engine was
 closed to all other clients, and `/health` showed `requests_running` 0. The items marked "real traffic" under
 "Other measurements" come from production traffic. A throughput figure taken while
@@ -9,7 +9,7 @@ other requests run measures contention: one such run read 77.9 tok/s against a t
 
 ## TP=3 against the pair
 
-The same kit on two of the three nodes (6 lanes) and then on all three (8 lanes), 2026-11-05, our decode gate:
+The same kit on two of the three nodes (6 lanes) and then on all three (8 lanes), 2026-11-05, this cluster's decode gate:
 
 | | pair, 6 lanes | TP=3, 8 lanes |
 |---|---|---|
@@ -28,7 +28,7 @@ smaller.
 The kit's TP=3 tables use sparkDash (`MiaAI-Lab/sparkDash`). The same engine reads differently on different
 harnesses, so the decode rows below use sparkDash for both columns. The prefill and TTFT rows mix harnesses:
 the kit's figures are sparkDash (prefill from its 4-stream three-Spark table, TTFT from its `PARALLEL=8` table), and
-ours come from our gate run of 2026-11-05.
+the figures for this cluster come from the gate suite run of 2026-11-05.
 
 | | kit TP=3, `PARALLEL=8` | this cluster, `COMM=nccl` |
 |---|---|---|
@@ -36,8 +36,8 @@ ours come from our gate run of 2026-11-05.
 | prose, 8 streams | 166.0 tok/s | 177.2 and 178.0 tok/s |
 | code, 8 streams | 211.5 tok/s | 221.4 and 221.6 tok/s |
 | KV pool | about 4.0M tokens | about 7.7M tokens |
-| prefill, 131K (kit: sparkDash, 4 streams; ours: our gate) | 1,881.7 tok/s | 2,399 tok/s |
-| TTFT p50, 1 stream (kit: sparkDash; ours: our gate) | 143 ms | 104 ms |
+| prefill, 131K (kit: sparkDash, 4 streams; this cluster: the gate suite) | 1,881.7 tok/s | 2,399 tok/s |
+| TTFT p50, 1 stream (kit: sparkDash; this cluster: the gate suite) | 143 ms | 104 ms |
 
 One stream: sparkDash DecodeBench, 400 tokens forced, temperature 0, thinking off, a 32-token warm-up, streamed,
 (n - 1) / (time of the last token - time of the first token), four runs on three starts. Eight streams: the
@@ -46,8 +46,8 @@ wave's decode tokens over the time from the first token of any stream to the las
 states a 2,200 MHz GPU clock cap for its two-node table. This cluster ran at the default clocks (applied limit
 2,418 MHz), so part of the difference can be the clock.
 
-Our own decode gate read 55.8 and 55.7 tok/s at one stream in the same window as the 69.5 and 69.7 above. The
-gate sends a temperature 0.7 essay, stops at the natural end (about 520 tokens), is not streamed and counts the
+This cluster's own decode gate read 55.8 and 55.7 tok/s at one stream in the same window as the 69.5 and 69.7 above. The
+gate sends a temperature 0.7 essay, stops at the natural end (about 520 tokens), is not streamed, and counts the
 time to the first token. Milliseconds a decode round were close on both harnesses (43 on sparkDash, 42 on the
 gate). Accepted drafts a round were not (2.00 against 1.37): the drafter accepts more on the greedy explanation
 prompt of sparkDash. Formula and streaming mode together add 1 to 2 percent. Do not compare a decode figure from
@@ -62,26 +62,26 @@ RoCE start took 158 s and printed no RoCE error.
 | | `COMM=nccl` | `COMM=roce` | ms a round | noise |
 |---|---|---|---|---|
 | prose, 1 stream, sparkDash | 69.81 tok/s | 76.74 tok/s | -9.0% | 0.63% |
-| prose, 1 stream, our gate | 56.10 tok/s | 61.40 tok/s | -8.7% | 0.49% |
+| prose, 1 stream, this cluster's decode gate | 56.10 tok/s | 61.40 tok/s | -8.7% | 0.49% |
 | prose, 8 streams, sparkDash | 178.01 tok/s | 181.97 tok/s | -2.0% | 0.26% |
 | code, 8 streams, sparkDash | 221.57 tok/s | 225.07 tok/s | -1.1% | 0.79% |
 
 The all-gathers of a decode round are small, and their cost is latency. The kit measured a 16 KiB all-gather at
-11 us over RoCE against 45 us on NCCL. The gain is largest at one stream (43 ms a round) and smaller at 8 streams
+11 µs over RoCE against 45 µs on NCCL. The gain is largest at one stream (43 ms a round) and smaller at 8 streams
 (127 ms a round). At world 3 each pair of ranks gets two stripes, one for each subnet, and GID index 3 on all 12
 devices. This cluster adopted `COMM=roce` on 2026-11-07 under a 48-hour watch that returns to NCCL on a RoCE error
-line, a stall, an unplanned restart or the broken latch (`ops/roce-watch/`). On 2026-11-08 the watch returned to
+line, a stall, an unplanned restart, or the broken latch (`ops/roce-watch/`). On 2026-11-08 the watch returned to
 NCCL after an unplanned restart that was not a RoCE fault: the memory guard on spark3 killed rank 2 at its 2.5 GiB
 floor, because device memory grew with traffic (kit issue #143). The engine logged 0 RoCE errors in the whole watch.
 With the expandable_segments layer (operations.md, "The image") the growth stopped: +2.43 GiB over ten 77K-token
 turns of new kept states, then flat. `COMM=roce` was then adopted again under a new 48-hour watch. That watch
-passed on 2026-11-10. It found no RoCE error line, stall, unplanned restart or broken latch. `COMM=roce` is kept. A
+passed on 2026-11-10. It found no RoCE error line, stall, unplanned restart, or broken latch. `COMM=roce` is kept. A
 RoCE setup error or an all-gather timeout ends the rank; the engine does not change to NCCL by itself. `COMM=roce`
 with `TF_GLM_HC_SPLIT=1` is also the environment of kit issue #163, a TP=2 wedge that is still open.
 
 ## KV sharding
 
-One start for each arm, the same window, our decode gate, 2026-11-06:
+One start for each arm, the same window, this cluster's decode gate, 2026-11-06:
 
 | arm | KV pool | prose, 1 stream | code, 1 stream | ms a round |
 |---|---|---|---|---|
@@ -95,7 +95,7 @@ sharding at one lane.
 ## Other measurements
 
 - Content changes decode by 26%. The same engine and settings, only the prompt content changed: code and
-  structured output 161.2 tok/s at 8 streams (a code concurrency driver), prose 128.2 (our gate). Acceptance
+  structured output 161.2 tok/s at 8 streams (a code concurrency driver), prose 128.2 (this cluster's decode gate). Acceptance
   for each draft is 73.2% on code
   and 49.3% on prose. A decode figure from a prose gate is low for agent traffic.
 - Drafter acceptance, real traffic, 176,152 decode rounds in 12 hours: 60.0% acceptance (median 59.7, range
